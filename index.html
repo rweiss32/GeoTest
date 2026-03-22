@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GeoTest – World Geography Game</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app">
+
+    <header id="header">
+      <div id="logo">GeoTest</div>
+      <div id="controls">
+        <label for="region-select">Region</label>
+        <select id="region-select">
+          <option value="World">World</option>
+          <option value="Africa">Africa</option>
+          <option value="Asia">Asia</option>
+          <option value="Europe">Europe</option>
+          <option value="North America">North America</option>
+          <option value="South America">South America</option>
+          <option value="Oceania">Oceania</option>
+        </select>
+        <button id="start-btn" disabled>Loading...</button>
+      </div>
+    </header>
+
+    <div id="question-bar">
+      <div id="question-text">Select a region and click <strong>Start</strong> to begin</div>
+      <div id="score-display"></div>
+    </div>
+
+    <div id="map-container">
+      <svg id="map" viewBox="0 0 960 500" preserveAspectRatio="xMidYMid meet"></svg>
+    </div>
+
+    <div id="progress-container">
+      <div id="progress-fill"></div>
+    </div>
+
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+  <script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script>
+  <script src="game.js"></script>
+</body>
+</html>

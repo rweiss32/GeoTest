@@ -1,0 +1,204 @@
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+:root {
+  --ocean:        #0b1f33;
+  --land:         #1d3f5e;
+  --land-hover:   #2a5880;
+  --border:       #0d2a42;
+  --correct:      #16a34a;
+  --wrong:        #dc2626;
+  --show-correct: #d97706;
+  --bg:           #0f172a;
+  --panel:        #1e293b;
+  --panel-border: #334155;
+  --text:         #f1f5f9;
+  --text-muted:   #94a3b8;
+  --accent:       #3b82f6;
+  --accent-dim:   #1d4ed8;
+}
+
+html, body {
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+
+#app {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+}
+
+/* ── HEADER ─────────────────────────────────────────────── */
+
+#header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 20px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--panel-border);
+  flex-shrink: 0;
+  user-select: none;
+}
+
+#logo {
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: var(--accent);
+  letter-spacing: -0.5px;
+}
+
+#controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+}
+
+#controls label {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+#region-select {
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--panel-border);
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  cursor: pointer;
+  outline: none;
+  transition: border-color 0.15s;
+}
+#region-select:focus { border-color: var(--accent); }
+
+#start-btn {
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  padding: 6px 18px;
+  border-radius: 6px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+#start-btn:hover:not(:disabled) { background: var(--accent-dim); }
+#start-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* ── QUESTION BAR ────────────────────────────────────────── */
+
+#question-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 20px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--panel-border);
+  flex-shrink: 0;
+  min-height: 54px;
+  gap: 16px;
+}
+
+#question-text {
+  font-size: 1.1rem;
+  font-weight: 500;
+  transition: color 0.2s;
+}
+#question-text .target {
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: #fbbf24;
+}
+#question-text.state-correct { color: var(--correct); }
+#question-text.state-wrong   { color: var(--wrong); }
+
+#score-display {
+  white-space: nowrap;
+  text-align: right;
+  font-size: 0.875rem;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+#score-display strong {
+  color: var(--text);
+  font-size: 1rem;
+}
+
+/* ── MAP ─────────────────────────────────────────────────── */
+
+#map-container {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+  background: var(--ocean);
+}
+
+#map {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.ocean-bg {
+  fill: var(--ocean);
+}
+
+.country {
+  fill: var(--land);
+  stroke: var(--border);
+  stroke-width: 0.5px;
+  cursor: pointer;
+  transition: fill 0.12s;
+}
+.country:hover                { fill: var(--land-hover); }
+.country.correct              { fill: var(--correct) !important; }
+.country.correct:hover        { fill: var(--correct); }
+.country.wrong                { fill: var(--wrong) !important; }
+.country.wrong:hover          { fill: var(--wrong); }
+.country.show-correct         { fill: var(--show-correct) !important; }
+.country.show-correct:hover   { fill: var(--show-correct); }
+
+.borders {
+  fill: none;
+  stroke: var(--border);
+  stroke-width: 0.5px;
+  pointer-events: none;
+}
+
+/* ── PROGRESS BAR ────────────────────────────────────────── */
+
+#progress-container {
+  height: 4px;
+  background: var(--panel-border);
+  flex-shrink: 0;
+}
+#progress-fill {
+  height: 100%;
+  background: var(--accent);
+  width: 0%;
+  transition: width 0.35s ease;
+}
+
+/* ── ZOOM HINT ───────────────────────────────────────────── */
+
+#zoom-hint {
+  position: absolute;
+  bottom: 12px;
+  right: 14px;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  background: rgba(15,23,42,0.7);
+  padding: 4px 8px;
+  border-radius: 4px;
+  pointer-events: none;
+  user-select: none;
+}
