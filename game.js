@@ -499,7 +499,7 @@ function startGame() {
   answered     = false;
   gameActive   = true;
 
-  clearHighlights();
+  clearHighlights(true);
   updateProgress();
 
   startBtn.textContent = 'Restart';
@@ -558,7 +558,7 @@ function onCountryClick(event, d) {
     currentIndex++;
     updateScoreDisplay();
     updateProgress();
-    setTimeout(showQuestion, 900);
+    setTimeout(() => { markVisited(targetId); showQuestion(); }, 900);
 
   } else {
     // ── Wrong ──
@@ -573,7 +573,7 @@ function onCountryClick(event, d) {
     currentIndex++;
     updateScoreDisplay();
     updateProgress();
-    setTimeout(showQuestion, 2200);
+    setTimeout(() => { markVisited(targetId); showQuestion(); }, 2200);
   }
 }
 
@@ -605,11 +605,22 @@ function updateProgress() {
   progressFill.style.width = pct + '%';
 }
 
-function clearHighlights() {
-  g.selectAll('.country')
+// Clears per-question feedback colours. Pass true to also wipe visited state
+// (used on game reset).
+function clearHighlights(full = false) {
+  const sel = g.selectAll('.country')
     .classed('correct',      false)
     .classed('wrong',        false)
     .classed('show-correct', false);
+  if (full) sel.classed('visited', false);
+}
+
+function markVisited(id) {
+  d3.select(`#c${id}`).classed('visited', true);
+  // Also mark any remapped territories (e.g. Palestinian territories → Israel)
+  Object.entries(ID_REMAP).forEach(([territory, parent]) => {
+    if (+parent === id) d3.select(`#c${territory}`).classed('visited', true);
+  });
 }
 
 // ============================================================

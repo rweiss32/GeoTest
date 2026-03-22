@@ -9,6 +9,7 @@
   --land:         #1d3f5e;
   --land-hover:   #2a5880;
   --border:       #0d2a42;
+  --visited:      #5a4a7a;
   --correct:      #16a34a;
   --wrong:        #dc2626;
   --show-correct: #d97706;
@@ -160,6 +161,8 @@ html, body {
   transition: fill 0.12s;
 }
 .country:hover                { fill: var(--land-hover); }
+.country.visited              { fill: var(--visited); }
+.country.visited:hover        { fill: var(--land-hover); }
 .country.correct              { fill: var(--correct) !important; }
 .country.correct:hover        { fill: var(--correct); }
 .country.wrong                { fill: var(--wrong) !important; }
