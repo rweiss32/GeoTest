@@ -341,11 +341,141 @@ function drawMap() {
       .attr('id', d => `c${d.id}`)
       .on('click', onCountryClick);
 
-  // Country borders
-  g.append('path')
-    .datum(topojson.mesh(worldData, worldData.objects.countries, (a, b) => a !== b))
-    .attr('class', 'borders')
+  // Empty border path – filled by filterMapToRegion
+  g.append('path').attr('class', 'borders');
+
+  // Show all countries initially
+  filterMapToRegion('World');
+}
+
+// ============================================================
+// REGION FILTER
+// ============================================================
+
+// IDs of countries that need geographic clipping per region
+const CLIP_IDS = { Europe: [250, 643] };  // France, Russia
+
+// ── helpers ──────────────────────────────────────────────────────────────────
+
+function ringBounds(ring) {
+  // Use a loop – spread operator can overflow the stack on large rings
+  let minLon = Infinity, maxLon = -Infinity;
+  let minLat = Infinity, maxLat = -Infinity;
+  for (const [lon, lat] of ring) {
+    if (lon < minLon) minLon = lon;
+    if (lon > maxLon) maxLon = lon;
+    if (lat < minLat) minLat = lat;
+    if (lat > maxLat) maxLat = lat;
+  }
+  return { minLon, maxLon, minLat, maxLat };
+}
+
+// Clip a polygon ring so only coords with lon >= minLon are kept.
+// Returns null if fewer than 3 coords remain.
+function clipRingToMinLon(ring, minLon) {
+  const kept = ring.filter(([lon]) => lon >= minLon);
+  if (kept.length < 3) return null;
+  // Ensure the ring is closed
+  const f = kept[0], l = kept[kept.length - 1];
+  if (f[0] !== l[0] || f[1] !== l[1]) kept.push([...f]);
+  return kept;
+}
+
+// ── France: centroid-in-box (removes French Guiana etc.) ─────────────────────
+function clipFranceForEurope(feature) {
+  if (feature.geometry.type !== 'MultiPolygon') return feature;
+  const BOX = { minLon: -30, maxLon: 65, minLat: 34, maxLat: 82 };
+  const kept = feature.geometry.coordinates.filter(poly => {
+    const { minLon, maxLon, minLat, maxLat } = ringBounds(poly[0]);
+    if (maxLon - minLon > 180) return false;       // antimeridian → skip
+    const cLon = (minLon + maxLon) / 2;
+    const cLat = (minLat + maxLat) / 2;
+    return cLon >= BOX.minLon && cLon <= BOX.maxLon &&
+           cLat >= BOX.minLat && cLat <= BOX.maxLat;
+  });
+  if (!kept.length) return null;
+  return { ...feature, geometry: { type: 'MultiPolygon', coordinates: kept } };
+}
+
+// ── Russia: keep all polygons, but clip antimeridian ones to lon >= -30 ──────
+// Russia's main continental polygon spans -180→+180 (crosses the antimeridian).
+// Filtering its coordinates to lon >= -30 removes the small far-west Chukotka
+// fragment while preserving the entire continental landmass (28°E–180°E).
+function clipRussiaForEurope(feature) {
+  if (feature.geometry.type !== 'MultiPolygon') return feature;
+  const MIN_LON = -30;
+  const newPolygons = [];
+  for (const polygon of feature.geometry.coordinates) {
+    const { minLon, maxLon } = ringBounds(polygon[0]);
+    if (maxLon - minLon > 180) {
+      // Antimeridian-crossing polygon → clip coordinates
+      const clippedRing = clipRingToMinLon(polygon[0], MIN_LON);
+      if (clippedRing) newPolygons.push([clippedRing]);
+    } else {
+      // Normal island polygon → keep as-is
+      newPolygons.push(polygon);
+    }
+  }
+  if (!newPolygons.length) return null;
+  return { ...feature, geometry: { type: 'MultiPolygon', coordinates: newPolygons } };
+}
+
+// ── apply / restore ───────────────────────────────────────────────────────────
+const CLIP_FNS = { 250: clipFranceForEurope, 643: clipRussiaForEurope };
+
+function applyGeographicClipping(region) {
+  // Restore all clippable countries to their full geometry first
+  for (const id of [250, 643]) {
+    const feature = worldFeatures.find(f => +f.id === id);
+    if (feature) d3.select(`#c${id}`).attr('d', pathGen(feature));
+  }
+
+  if (region !== 'Europe') return;
+
+  for (const id of [250, 643]) {
+    const feature = worldFeatures.find(f => +f.id === id);
+    if (!feature) continue;
+    const clipped = CLIP_FNS[id](feature);
+    if (clipped) d3.select(`#c${id}`).attr('d', pathGen(clipped));
+  }
+}
+
+function getVisibleIds(region) {
+  if (region === 'World') return new Set(worldFeatures.map(f => +f.id));
+  return new Set(
+    worldFeatures
+      .filter(f => { const d = COUNTRIES_DATA[+f.id]; return d && d.continent === region; })
+      .map(f => +f.id)
+  );
+}
+
+function filterMapToRegion(region) {
+  const visibleIds = getVisibleIds(region);
+
+  // Show only countries in the region
+  g.selectAll('.country')
+    .style('display', d => visibleIds.has(+d.id) ? null : 'none');
+
+  // Clip overseas polygons for countries that span multiple continents
+  applyGeographicClipping(region);
+
+  // Redraw borders only between two visible countries
+  g.select('.borders')
+    .datum(topojson.mesh(
+      worldData,
+      worldData.objects.countries,
+      (a, b) => a !== b && visibleIds.has(+a.id) && visibleIds.has(+b.id)
+    ))
     .attr('d', pathGen);
+}
+
+function applyRegion(region) {
+  filterMapToRegion(region);
+  if (region === 'World') {
+    svg.transition().duration(700).call(zoom.transform, d3.zoomIdentity);
+  } else {
+    zoomToContinent(region);
+  }
 }
 
 // ============================================================
@@ -374,13 +504,7 @@ function startGame() {
 
   startBtn.textContent = 'Restart';
 
-  if (region === 'World') {
-    svg.transition().duration(700)
-      .call(zoom.transform, d3.zoomIdentity);
-  } else {
-    zoomToContinent(region);
-  }
-
+  applyRegion(region);
   showQuestion();
 }
 
@@ -494,7 +618,11 @@ function clearHighlights() {
 function zoomToContinent(continent) {
   const features = worldFeatures.filter(f => {
     const d = COUNTRIES_DATA[+f.id];
-    return d && d.continent === continent;
+    if (!d || d.continent !== continent) return false;
+    // Russia's geometry spans the whole world – exclude it from Europe's bounds
+    // so the zoom fits to the rest of Europe correctly.
+    if (continent === 'Europe' && +f.id === 643) return false;
+    return true;
   });
   if (!features.length) return;
 
@@ -530,8 +658,9 @@ function shuffle(arr) {
 // ============================================================
 startBtn.addEventListener('click', startGame);
 
-// Change region while game is running → restart automatically
+// Change region → filter map and zoom; restart game if one is running
 regionSelect.addEventListener('change', () => {
+  applyRegion(regionSelect.value);
   if (gameActive) startGame();
 });
 
